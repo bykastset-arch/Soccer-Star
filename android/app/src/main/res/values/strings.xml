@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Soccer Star 3D</string>
+    <string name="title_activity_main">Soccer Star 3D</string>
+    <string name="package_name">com.soccerstar3d.career</string>
+    <string name="custom_url_scheme">com.soccerstar3d.career</string>
+</resources>

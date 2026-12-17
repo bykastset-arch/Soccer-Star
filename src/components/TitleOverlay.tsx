@@ -1,4 +1,5 @@
-import { Volume2, VolumeX } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Maximize2, Minimize2, Volume2, VolumeX } from 'lucide-react';
 import { TRANSLATIONS } from '../i18n/translations';
 import type { CareerSave, Lang } from '../types/game';
 import { calculateOvr, getClubById, getClubName, getEffectiveAttributes } from '../data/careerData';
@@ -32,6 +33,28 @@ export function TitleOverlay({
   const t = TRANSLATIONS[lang];
   const club = career ? getClubById(career.clubId) : null;
   const ovr = career ? calculateOvr(getEffectiveAttributes(career)) : 0;
+  const [isFs, setIsFs] = useState(false);
+  const canFs = typeof document !== 'undefined' && Boolean(document.fullscreenEnabled || (document.documentElement as unknown as { webkitRequestFullscreen?: () => void }).webkitRequestFullscreen);
+
+  useEffect(() => {
+    const onFs = () => setIsFs(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFs);
+    return () => document.removeEventListener('fullscreenchange', onFs);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => Promise<void> };
+        if (el.requestFullscreen) await el.requestFullscreen();
+        else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+      } else if (document.exitFullscreen) {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // Ignore fullscreen denial inside sandboxed iframes
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-20 flex flex-col justify-between gap-4 overflow-y-auto pointer-events-auto sm:pointer-events-none select-none bg-gradient-to-b sm:bg-gradient-to-r from-[#070b12]/92 via-[#070b12]/70 to-[#070b12]/30 sm:to-transparent px-4 py-4 sm:p-6 md:p-10 pt-safe pb-safe">
@@ -60,6 +83,17 @@ export function TitleOverlay({
 
         <div className="flex items-center gap-2">
           <PWAInstallButton lang={lang} />
+          {canFs && (
+            <button
+              type="button"
+              onClick={() => void toggleFullscreen()}
+              aria-label={t.fullscreenBtn}
+              title={t.fullscreenBtn}
+              className="flex items-center justify-center w-11 h-11 rounded-lg bg-[#0e1522]/90 border border-white/10 text-slate-200 hover:text-white hover:border-emerald-400/50 transition-colors cursor-pointer shrink-0"
+            >
+              {isFs ? <Minimize2 className="w-5 h-5" /> : <Maximize2 className="w-5 h-5" />}
+            </button>
+          )}
           <button
             type="button"
             onClick={onToggleMute}

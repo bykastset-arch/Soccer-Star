@@ -133,6 +133,7 @@ export class SoccerEngine {
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
   private isSoftwareGl: boolean;
+  private isMobile: boolean;
   private clock = new THREE.Clock();
   private frameId = 0;
   private disposed = false;
@@ -260,28 +261,45 @@ export class SoccerEngine {
   constructor(container: HTMLElement, callbacks: EngineCallbacks = {}) {
     this.container = container;
     this.callbacks = callbacks;
+    this.isMobile =
+      typeof navigator !== 'undefined' &&
+      /android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent);
 
-    // Software WebGL guard
+    // Create single WebGL context with graceful Android WebView fallback
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: !this.isMobile,
+        powerPreference: 'high-performance',
+      });
+    } catch {
+      renderer = new THREE.WebGLRenderer({
+        antialias: false,
+        powerPreference: 'default',
+      });
+    }
+    this.renderer = renderer;
+
     this.isSoftwareGl = (() => {
-      const gl = document.createElement('canvas').getContext('webgl2');
-      if (!gl) return true;
-      const ext = gl.getExtension('WEBGL_debug_renderer_info');
-      const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
-      const gpu = String(gl.getParameter(param));
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
-      return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+      try {
+        const gl = this.renderer.getContext();
+        if (!gl) return true;
+        const ext = gl.getExtension('WEBGL_debug_renderer_info');
+        const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+        const gpu = String(gl.getParameter(param));
+        return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+      } catch {
+        return false;
+      }
     })();
 
-    this.renderer = new THREE.WebGLRenderer({
-      antialias: !this.isSoftwareGl,
-      powerPreference: 'high-performance',
-    });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.12;
-    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    const maxDpr = this.isMobile ? 1.5 : 2;
+    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, maxDpr));
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = this.isMobile ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     this.renderer.setSize(container.clientWidth || window.innerWidth, container.clientHeight || window.innerHeight);
 
     this.renderer.domElement.style.display = 'block';
@@ -303,9 +321,13 @@ export class SoccerEngine {
     this.updateCameraFov(initW, initH);
     this.camera.position.copy(this.camPosCurrent);
 
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    pmrem.dispose();
+    try {
+      const pmrem = new THREE.PMREMGenerator(this.renderer);
+      this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      pmrem.dispose();
+    } catch {
+      // Fallback safely on mobile WebGL drivers without half-float PMREM support
+    }
 
     this.shadowTex = createContactShadowTexture();
     this.setupLights();
@@ -313,7 +335,11 @@ export class SoccerEngine {
     this.bindEvents();
 
     if (!this.isSoftwareGl) {
-      this.renderer.compile(this.scene, this.camera);
+      try {
+        this.renderer.compile(this.scene, this.camera);
+      } catch {
+        // Non-fatal on restricted mobile WebGL contexts
+      }
     }
 
     this.startLoop();
@@ -342,8 +368,9 @@ export class SoccerEngine {
     const keyLight = new THREE.DirectionalLight('#fff7ed', 1.85);
     keyLight.position.set(22, 34, 18);
     keyLight.castShadow = true;
-    keyLight.shadow.mapSize.width = 2048;
-    keyLight.shadow.mapSize.height = 2048;
+    const shadowSize = this.isMobile ? 1024 : 2048;
+    keyLight.shadow.mapSize.width = shadowSize;
+    keyLight.shadow.mapSize.height = shadowSize;
     keyLight.shadow.camera.near = 5;
     keyLight.shadow.camera.far = 110;
     const d = 32;
@@ -996,6 +1023,8 @@ export class SoccerEngine {
     };
     window.addEventListener('resize', onResize);
     window.addEventListener('orientationchange', onOrientation);
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
+    ro?.observe(this.container);
 
     const onContextLost = (e: Event) => {
       e.preventDefault();
@@ -1170,6 +1199,7 @@ export class SoccerEngine {
     this.cleanupListeners = () => {
       window.removeEventListener('resize', onResize);
       window.removeEventListener('orientationchange', onOrientation);
+      ro?.disconnect();
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);

@@ -72,6 +72,7 @@ export default function App() {
   const [screen, setScreen] = useState<AppScreen>('title');
   const [career, setCareer] = useState<CareerSave | null>(loadCareer);
   const [showCreatorModal, setShowCreatorModal] = useState(false);
+  const [webglError, setWebglError] = useState(false);
 
   // Match & Training UI states
   const [matchState, setMatchState] = useState<ActiveMatchState | null>(null);
@@ -133,8 +134,14 @@ export default function App() {
     const mount = canvasMountRef.current;
     if (!mount) return;
 
-    const engine = new SoccerEngine(mount);
-    engineRef.current = engine;
+    let engine: SoccerEngine;
+    try {
+      engine = new SoccerEngine(mount);
+      engineRef.current = engine;
+    } catch {
+      setWebglError(true);
+      return;
+    }
 
     const initCareer = loadCareer() || createDefaultCareer();
     const club = getClubById(initCareer.clubId);
@@ -575,10 +582,21 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [screen, career, showCreatorModal]);
 
+  const t = TRANSLATIONS[lang];
+
   return (
     <div className="relative w-full h-full overflow-hidden bg-[#090d14]">
       {/* Isolated WebGL mount container — React HUD overlays sit as siblings */}
       <div ref={canvasMountRef} className="fixed inset-0 z-0" />
+
+      {webglError && (
+        <div className="fixed inset-0 z-50 bg-[#090d14] flex items-center justify-center p-6 text-center">
+          <div className="max-w-sm bg-[#101726] border border-white/15 rounded-xl p-6 space-y-2">
+            <h2 className="font-display text-xl font-bold text-white">{t.webglErrorTitle}</h2>
+            <p className="text-sm text-slate-300 leading-relaxed">{t.webglErrorDesc}</p>
+          </div>
+        </div>
+      )}
 
       {screen === 'title' && (
         <TitleOverlay

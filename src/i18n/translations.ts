@@ -148,6 +148,12 @@ export interface TranslationDict {
   iosInstallStep2: string;
   offlineNotice: string;
   closeBtn: string;
+  androidInstallTitle: string;
+  androidInstallStep1: string;
+  androidInstallStep2: string;
+  fullscreenBtn: string;
+  webglErrorTitle: string;
+  webglErrorDesc: string;
 }
 
 export const TRANSLATIONS: Record<Lang, TranslationDict> = {
@@ -336,6 +342,12 @@ export const TRANSLATIONS: Record<Lang, TranslationDict> = {
     iosInstallStep2: 'Выберите «На экран „Домой“», чтобы запускать как приложение.',
     offlineNotice: 'Офлайн-режим — карьера сохраняется локально',
     closeBtn: 'Понятно',
+    androidInstallTitle: 'Запуск как приложение на Android',
+    androidInstallStep1: 'Откройте игру в браузере Google Chrome (если открыто внутри другого приложения).',
+    androidInstallStep2: 'Нажмите меню (⋮) в правом верхнем углу и выберите «Установить приложение» или «Добавить на гл. экран».',
+    fullscreenBtn: 'На весь экран',
+    webglErrorTitle: '3D-графика (WebGL) недоступна',
+    webglErrorDesc: 'Включите аппаратное ускорение в настройках браузера или откройте игру в Google Chrome на Android.',
   },
   uk: {
     gameTitle: 'SOCCER STAR 3D',
@@ -522,5 +534,11 @@ export const TRANSLATIONS: Record<Lang, TranslationDict> = {
     iosInstallStep2: 'Оберіть «На екран „Додому“», щоб запускати як додаток.',
     offlineNotice: 'Офлайн-режим — кар’єра зберігається локально',
     closeBtn: 'Зрозуміло',
+    androidInstallTitle: 'Запуск як додаток на Android',
+    androidInstallStep1: 'Відкрийте гру у браузері Google Chrome (якщо відкрито всередині іншого додатку).',
+    androidInstallStep2: 'Натисніть меню (⋮) у правому верхньому куті та оберіть «Встановити додаток» або «Додати на гол. екран».',
+    fullscreenBtn: 'На весь екран',
+    webglErrorTitle: '3D-графіка (WebGL) недоступна',
+    webglErrorDesc: 'Увімкніть апаратне прискорення в налаштуваннях браузера або відкрийте гру в Google Chrome на Android.',
   },
 };

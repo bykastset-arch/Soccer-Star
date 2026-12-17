@@ -1,0 +1,12 @@
+{
+  "appId": "com.soccerstar3d.career",
+  "appName": "Soccer Star 3D",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#090d14",
+    "webContentsDebuggingEnabled": false
+  }
+}
