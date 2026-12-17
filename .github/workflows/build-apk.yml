@@ -34,7 +34,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Install dependencies
-        run: npm install
+        run: npm install --legacy-peer-deps
 
       - name: Build web bundle
         run: npm run build
@@ -47,7 +47,7 @@ jobs:
 
       - name: Build Debug APK (ready to install)
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Rename APK for download
         run: cp android/app/build/outputs/apk/debug/app-debug.apk Soccer-Star-3D.apk
