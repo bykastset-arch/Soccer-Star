@@ -1,0 +1,6 @@
+{
+  "name": "Soccer Star Pro Career 3D",
+  "description": "3D football career game with curved swipe shooting, skill-move dribbling, league progression, and Russian/Ukrainian localization.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
